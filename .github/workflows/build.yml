@@ -46,13 +46,13 @@ jobs:
           set -euo pipefail
           mkdir -p memory-report
           cp zmk-revision.txt memory-report/
-          cp /tmp/sosho-memory/build/zephyr/zephyr.elf memory-report/
-          cp /tmp/sosho-memory/build/zephyr/zephyr.map memory-report/
+          cp /tmp/sosho-memory/build/zephyr/zmk.elf memory-report/zephyr.elf
+          cp /tmp/sosho-memory/build/zephyr/zmk.map memory-report/zephyr.map
           cp /tmp/sosho-memory/build/zephyr/.config memory-report/zephyr.config
           cp /tmp/sosho-memory/build/zephyr/zephyr.dts memory-report/
-          arm-zephyr-eabi-size -A /tmp/sosho-memory/build/zephyr/zephyr.elf > memory-report/sections.txt
-          arm-zephyr-eabi-size -B /tmp/sosho-memory/build/zephyr/zephyr.elf > memory-report/size.txt
-          arm-zephyr-eabi-nm -S --size-sort --radix=d /tmp/sosho-memory/build/zephyr/zephyr.elf > memory-report/symbols.txt
+          arm-zephyr-eabi-size -A /tmp/sosho-memory/build/zephyr/zmk.elf > memory-report/sections.txt
+          arm-zephyr-eabi-size -B /tmp/sosho-memory/build/zephyr/zmk.elf > memory-report/size.txt
+          arm-zephyr-eabi-nm -S --size-sort --radix=d /tmp/sosho-memory/build/zephyr/zmk.elf > memory-report/symbols.txt
           grep -A4 -E 'Memory region +Used Size' memory-report/build.log > memory-report/memory_summary.txt || true
 
           cd /tmp/sosho-memory
