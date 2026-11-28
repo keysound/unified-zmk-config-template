@@ -4,3 +4,78 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   build:
     uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@main
+
+  # Separate diagnostic build; the upstream reusable job does not export ELF/map.
+  # Keep normal firmware artifacts and build configuration unchanged.
+  analyze-central-memory:
+    name: Analyze sosho_R_trackball memory
+    runs-on: ubuntu-latest
+    container:
+      image: zmkfirmware/zmk-build-arm:stable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Prepare Zephyr workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sosho-memory/config
+          cp -R config/. /tmp/sosho-memory/config/
+          cd /tmp/sosho-memory
+          west init -l config
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+          git -C zmk rev-parse HEAD > "$GITHUB_WORKSPACE/zmk-revision.txt"
+
+      - name: Build right-hand Central for analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/memory-report"
+          cd /tmp/sosho-memory
+          west build -s zmk/app -d /tmp/sosho-memory/build -b xiao_ble/nrf52840/zmk -S studio-rpc-usb-uart -- \
+            -DZMK_CONFIG=/tmp/sosho-memory/config \
+            '-DSHIELD=sosho_R_trackball rgbled_adapter' \
+            "-DZMK_EXTRA_MODULES=$GITHUB_WORKSPACE" \
+            -DCONFIG_ZMK_STUDIO=y 2>&1 | tee "$GITHUB_WORKSPACE/memory-report/build.log"
+
+      - name: Generate RAM and ROM diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p memory-report
+          cp zmk-revision.txt memory-report/
+          cp /tmp/sosho-memory/build/zephyr/zephyr.elf memory-report/
+          cp /tmp/sosho-memory/build/zephyr/zephyr.map memory-report/
+          cp /tmp/sosho-memory/build/zephyr/.config memory-report/zephyr.config
+          cp /tmp/sosho-memory/build/zephyr/zephyr.dts memory-report/
+          arm-zephyr-eabi-size -A /tmp/sosho-memory/build/zephyr/zephyr.elf > memory-report/sections.txt
+          arm-zephyr-eabi-size -B /tmp/sosho-memory/build/zephyr/zephyr.elf > memory-report/size.txt
+          arm-zephyr-eabi-nm -S --size-sort --radix=d /tmp/sosho-memory/build/zephyr/zephyr.elf > memory-report/symbols.txt
+          grep -A4 -E 'Memory region +Used Size' memory-report/build.log > memory-report/memory_summary.txt || true
+
+          cd /tmp/sosho-memory
+          if ! west build -d build -t ram_report > "$GITHUB_WORKSPACE/memory-report/ram_report.txt" 2>&1; then
+            echo 'ram_report target failed; consult the report for details.' >> "$GITHUB_WORKSPACE/memory-report/ram_report.txt"
+          fi
+          if ! west build -d build -t rom_report > "$GITHUB_WORKSPACE/memory-report/rom_report.txt" 2>&1; then
+            echo 'rom_report target failed; consult the report for details.' >> "$GITHUB_WORKSPACE/memory-report/rom_report.txt"
+          fi
+
+          {
+            echo '### sosho_R_trackball: linker memory usage'
+            echo '~~~'
+            cat "$GITHUB_WORKSPACE/memory-report/memory_summary.txt"
+            echo '~~~'
+            echo 'Full ELF, map, sections and symbol reports are in the sosho-R-trackball-memory-report artifact.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Central memory diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sosho-R-trackball-memory-report
+          path: memory-report/
+          if-no-files-found: warn
+          retention-days: 30
