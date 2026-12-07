@@ -1,7 +1,6 @@
-// 船長版 So-Sho keymap v1.5.1
-// 目標：保留 QWERTY 肌肉記憶，把 NAV / SYM / SYS 重新分工。
-// 適用：右手 Trackball + 左手 Trackpad
-// v1.5.1：補上 ZMK Studio layer 名稱；NAV Trackball scroll 由 1/4 降為 1/5。
+// 船長版 So-Sho keymap v1.6-alpha.1
+// Right trackball + left trackpad; preserve v1.5.1 BASE/SYM/SYS habits.
+// NAV D+F, NUM E+R, FN S+D, MOUSE J+K; MOUSE Space = precision.
 
 #define ZMK_POINTING_DEFAULT_SCRL_VAL 150
 
@@ -9,6 +8,10 @@
 #define L_NAV  1
 #define L_SYM  2
 #define L_SYS  3
+#define L_NUM  4
+#define L_FN   5
+#define L_MOUSE 6
+#define L_PRECISION 7
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -17,6 +20,7 @@
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/input_transform.h>
 #include <input/processors.dtsi>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
 
 / {
     behaviors {
@@ -38,21 +42,46 @@
     acceleration-exponent = <0>;
 };
 
-// NAV layer: turn the right-hand trackball into a scroll wheel.
-// The layer-specific override replaces the base listener processor list,
-// so keep the stock X/Y inversion here before mapping XY -> wheel/HWheel.
-// v1.5.1: reduce scroll speed from 1/4 to 1/5 after real-use feedback.
+// Separate scroll axes so vertical scrolling is slower without changing horizontal.
+/ {
+    input_processors {
+        captain_wheel_scaler: captain_wheel_scaler {
+            compatible = "zmk,input-processor-scaler";
+            #input-processor-cells = <2>;
+            type = <INPUT_EV_REL>;
+            codes = <INPUT_REL_WHEEL>;
+            track-remainders;
+        };
+        captain_hwheel_scaler: captain_hwheel_scaler {
+            compatible = "zmk,input-processor-scaler";
+            #input-processor-cells = <2>;
+            type = <INPUT_EV_REL>;
+            codes = <INPUT_REL_HWHEEL>;
+            track-remainders;
+        };
+    };
+};
+
+// Overrides replace base processors. Preserve the stock right-ball inversion.
+// Precision comes first if multiple pointing layers ever overlap.
 &trackball_listener {
+    precision_move {
+        layers = <L_PRECISION>;
+        input-processors = <
+            &zip_xy_transform (INPUT_TRANSFORM_X_INVERT | INPUT_TRANSFORM_Y_INVERT)
+            &zip_xy_scaler 1 3
+        >;
+    };
     nav_scroll {
         layers = <L_NAV>;
         input-processors = <
             &zip_xy_transform (INPUT_TRANSFORM_X_INVERT | INPUT_TRANSFORM_Y_INVERT)
             &zip_xy_to_scroll_mapper
-            &zip_scroll_scaler 1 5
+            &captain_wheel_scaler 1 10
+            &captain_hwheel_scaler 1 5
         >;
     };
 };
-
 
 / {
     macros {
@@ -64,6 +93,26 @@
             wait-ms = <60>;
             tap-ms = <30>;
             bindings = <&mkp LCLK &mkp LCLK>;
+        };
+
+        // Modifier is down before the click and released after it.
+        ctrl_click: ctrl_click {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <30>;
+            tap-ms = <30>;
+            bindings = <&macro_press &kp LCTRL>,
+                       <&macro_tap &mkp LCLK>,
+                       <&macro_release &kp LCTRL>;
+        };
+        shift_click: shift_click {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <30>;
+            tap-ms = <30>;
+            bindings = <&macro_press &kp LSHFT>,
+                       <&macro_tap &mkp LCLK>,
+                       <&macro_release &kp LSHFT>;
         };
     };
 };
@@ -118,6 +167,27 @@
             layers = <L_BASE>;
             slow-release;
         };
+
+        combo_NUM {
+            timeout-ms = <40>;
+            key-positions = <3 4>;
+            bindings = <&mo L_NUM>;
+            layers = <L_BASE>;
+            slow-release;
+        };
+        combo_FN {
+            timeout-ms = <40>;
+            key-positions = <14 15>;
+            bindings = <&mo L_FN>;
+            layers = <L_BASE>;
+            slow-release;
+        };
+        combo_MOUSE {
+            timeout-ms = <40>;
+            key-positions = <19 20>;
+            bindings = <&tog L_MOUSE>;
+            layers = <L_BASE L_MOUSE>;
+        };
     };
 };
 
@@ -131,11 +201,11 @@
          *  TAB    Q    W    E    R    T   |   Y    U    I    O    P   BSPC
          *  CTRL   A    S    D    F    G   |   H    J    K    L    ;   ENTER
          *  SHIFT  Z    X    C    V    B   |   N    M    ,    .    /   RSHIFT
-         *  ESC   ALT       SPACE ----     |   DEL  SYM       SYS   GUI
+         *  ESC   ALT       SPACE DEL      |   RCTRL SYM       SYS   GUI
          *
          * 與官方版相比：
          * - ; 回到 Base，對 C/C++ 比 ' 實用。
-         * - Backspace 回到右上角；Delete 移到右拇指。
+         * - Backspace 回到右上角；Delete 移到左拇指，右拇指新增 RCTRL。
          * - Space 留在較順手的左拇指位置。
          * - 拇指 NAV 取消，改用左手 D+F combo 進入 NAV。
          * - SYM 由右拇指啟動，常用程式符號集中在左手。
@@ -146,7 +216,7 @@
                 &kp TAB    &kp Q     &kp W     &kp E     &kp R     &kp T        &kp Y       &kp U     &kp I      &kp O      &kp P       &kp BSPC
                 &kp LCTRL  &kp A     &kp S     &kp D     &kp F     &kp G        &kp H       &kp J     &kp K      &kp L      &kp SEMI    &kp ENTER
                 &kp LSHFT  &kp Z     &kp X     &kp C     &kp V     &kp B        &kp N       &kp M     &kp COMMA  &kp DOT    &kp SLASH   &kp RSHFT
-                &kp ESC    &kp LALT              &kp SPACE &none                &kp DEL      &mo L_SYM                &mo L_SYS &kp LGUI
+                &kp ESC    &kp LALT              &kp SPACE &kp DEL              &kp RCTRL      &mo L_SYM                &mo L_SYS &kp LGUI
             >;
 
             sensor-bindings = <
@@ -163,7 +233,7 @@
          *  ----   ---- ---- ---- ---- ---- | PgUp  Home   Up    End   PgDn  Del
          *  ----   ---- ---- ---- ---- ---- | Ctrl← Left  Down  Right Ctrl→  ----
          *  ----   ---- ---- ---- ---- ---- | Undo  Cut   Copy  Paste Redo   ----
-         *  ----   ----      ---- ----      | ----  ----      ----  ----
+         *  ----   ----      ---- ----      | DeskL DeskR     Task  ----
          */
         nav_layer {
             display-name = "NAV";
@@ -171,8 +241,10 @@
                 &trans      &trans       &trans       &trans       &trans       &trans        &kp PG_UP    &kp HOME      &kp UP        &kp END       &kp PG_DN     &kp DEL
                 &trans      &trans       &trans       &trans       &trans       &trans        &kp LC(LEFT) &kp LEFT      &kp DOWN      &kp RIGHT     &kp LC(RIGHT) &trans
                 &trans      &trans       &trans       &trans       &trans       &trans        &kp LC(Z)    &kp LC(X)     &kp LC(C)     &kp LC(V)     &kp LC(Y)     &trans
-                &trans      &trans                    &trans       &trans                     &trans        &trans                      &trans          &trans
+                &trans  &trans  &trans  &trans    &kp LG(LC(LEFT))  &kp LG(LC(RIGHT))  &kp LG(TAB)  &trans
             >;
+            // CW = next desktop; CCW = previous desktop (verify physical direction).
+            sensor-bindings = <&inc_dec_kp LG(LC(RIGHT)) LG(LC(LEFT)) &ec_ms_r SCRL_DOWN SCRL_UP>;
         };
 
         /*
@@ -221,15 +293,52 @@
             >;
         };
 
-        // Keep two reserved layers for later ZMK Studio experiments.
-        scroll {
-            display-name = "EXTRA1";
-            status = "reserved";
+        // E+R; ordinary number-row HID codes avoid Num Lock; right thumb 0.
+        num_layer {
+            display-name = "NUM";
+            bindings = <
+                &trans          &trans          &trans          &trans          &trans          &trans             &kp EQUAL       &kp N7          &kp N8          &kp N9          &kp SLASH       &kp BSPC
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &kp N4          &kp N5          &kp N6          &kp ASTERISK    &kp ENTER
+                &trans          &trans          &trans          &trans          &trans          &trans             &kp DOT         &kp N1          &kp N2          &kp N3          &kp MINUS       &kp PLUS
+                &trans          &trans          &trans          &trans             &trans          &kp N0          &kp TAB         &trans
+            >;
+            sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
         };
 
-        extra2 {
-            display-name = "EXTRA2";
-            status = "reserved";
+        // S+D; release D, hold S. C/V/Space = Ctrl/Alt/Shift; right-side modifiers also available. SYS position blocked.
+        fn_layer {
+            display-name = "FN";
+            bindings = <
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &kp F7          &kp F8          &kp F9          &kp F12         &trans
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &kp F4          &kp F5          &kp F6          &kp F11         &trans
+                &trans          &trans          &trans          &kp LCTRL       &kp LALT        &trans             &trans          &kp F1          &kp F2          &kp F3          &kp F10         &kp RSHFT
+                &trans          &trans          &kp LSHFT       &trans             &kp RCTRL       &kp RALT        &none           &kp LGUI
+            >;
+            sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
+        };
+
+        // J+K toggles. Tab/Esc exit; X/C/V are held mouse buttons; S/D/F = double/range/multi-select. SYM/SYS blocked.
+        mouse_layer {
+            display-name = "MOUSE";
+            bindings = <
+                &to L_BASE      &mkp MB4        &mkp MB5        &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &dblclk         &shift_click    &ctrl_click     &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &mkp LCLK       &mkp MCLK       &mkp RCLK       &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &to L_BASE      &trans          &mo L_PRECISION &trans             &trans          &none           &none           &trans
+            >;
+            sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
+        };
+
+        // Transparent helper above MOUSE. Hold Space; only right trackball movement is scaled.
+        precision_layer {
+            display-name = "PRECISION";
+            bindings = <
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans
+            >;
+            sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
         };
     };
 };
