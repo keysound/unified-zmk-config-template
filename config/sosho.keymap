@@ -1,6 +1,6 @@
-// 船長版 So-Sho keymap v1.6-rc.4
+// 船長版 So-Sho keymap v1.6-rc.5
 // WIN I+O: ESDF grid; D/E open Windows pickers with an ESDF arrow helper.
-// Follow-up: NAV Space = Shift; BASE Esc+Space = precision; MOUSE status LED.
+// Follow-up: NAV Space = Shift; BASE M+comma = precision; MOUSE status LED.
 // Right trackball + left trackpad; preserve v1.5.1 BASE/SYM/SYS habits.
 // NAV D+F, NUM E+R, FN S+D, MOUSE J+K; MOUSE Space = precision.
 
@@ -266,11 +266,11 @@
             slow-release;
         };
 
-        // Esc+Space, then release Esc and hold Space for BASE precision.
+        // M+comma: right index/middle fingers hold BASE precision; thumb moves ball.
         // Separate layer keeps MOUSE LED and BASE mouse combos independent.
         combo_BASE_PRECISION {
             timeout-ms = <40>;
-            key-positions = <36 38>;
+            key-positions = <31 32>;
             bindings = <&mo L_BASE_PRECISION>;
             layers = <L_BASE>;
             slow-release;
