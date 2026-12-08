@@ -1,4 +1,5 @@
-// 船長版 So-Sho keymap v1.6-rc.1
+// 船長版 So-Sho keymap v1.6-rc.2
+// WIN I+O: browser tabs/history, window switching and snapping.
 // Follow-up: NAV Space = Shift; BASE Esc+Space = precision; MOUSE status LED.
 // Right trackball + left trackpad; preserve v1.5.1 BASE/SYM/SYS habits.
 // NAV D+F, NUM E+R, FN S+D, MOUSE J+K; MOUSE Space = precision.
@@ -14,6 +15,7 @@
 #define L_MOUSE 6
 #define L_PRECISION 7
 #define L_BASE_PRECISION 8
+#define L_WIN 9
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -191,6 +193,15 @@
             layers = <L_BASE L_MOUSE>;
         };
 
+        // I+O: momentary WIN, independent of J+K MOUSE.
+        combo_WIN {
+            timeout-ms = <40>;
+            key-positions = <8 9>;
+            bindings = <&mo L_WIN>;
+            layers = <L_BASE>;
+            slow-release;
+        };
+
         // Esc+Space, then release Esc and hold Space for BASE precision.
         // Separate layer keeps MOUSE LED and BASE mouse combos independent.
         combo_BASE_PRECISION {
@@ -361,6 +372,18 @@
                 &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
                 &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
                 &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans
+            >;
+            sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
+        };
+
+        // I+O; left-hand browser and Windows shortcuts. Both encoders unchanged.
+        win_layer {
+            display-name = "WIN";
+            bindings = <
+                &trans              &kp LA(LEFT)        &kp LG(TAB)         &kp LA(RIGHT)       &kp LC(LS(T))       &kp LC(T)              &trans              &trans              &trans              &trans              &trans              &trans
+                &trans              &kp LC(LS(TAB))     &kp LA(TAB)         &kp LC(TAB)         &trans              &trans                 &trans              &trans              &trans              &trans              &trans              &trans
+                &trans              &kp LG(LEFT)        &kp LG(UP)          &kp LG(RIGHT)       &trans              &trans                 &trans              &trans              &trans              &trans              &trans              &trans
+                &trans              &trans              &kp LG(D)           &trans                 &trans              &trans              &trans              &trans
             >;
             sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
         };
