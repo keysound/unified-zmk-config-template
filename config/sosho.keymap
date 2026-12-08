@@ -1,4 +1,5 @@
-// 船長版 So-Sho keymap v1.6-alpha.1
+// 船長版 So-Sho keymap v1.6-rc.1
+// Follow-up: NAV Space = Shift; BASE Esc+Space = precision; MOUSE status LED.
 // Right trackball + left trackpad; preserve v1.5.1 BASE/SYM/SYS habits.
 // NAV D+F, NUM E+R, FN S+D, MOUSE J+K; MOUSE Space = precision.
 
@@ -12,6 +13,7 @@
 #define L_FN   5
 #define L_MOUSE 6
 #define L_PRECISION 7
+#define L_BASE_PRECISION 8
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -66,7 +68,7 @@
 // Precision comes first if multiple pointing layers ever overlap.
 &trackball_listener {
     precision_move {
-        layers = <L_PRECISION>;
+        layers = <L_PRECISION L_BASE_PRECISION>;
         input-processors = <
             &zip_xy_transform (INPUT_TRANSFORM_X_INVERT | INPUT_TRANSFORM_Y_INVERT)
             &zip_xy_scaler 1 3
@@ -128,7 +130,7 @@
             timeout-ms = <55>;
             key-positions = <26 27>;
             bindings = <&mkp LCLK>;
-            layers = <L_BASE>;
+            layers = <L_BASE L_BASE_PRECISION>;
         };
 
         // C + V = Right click (right adjacent pair)
@@ -136,7 +138,7 @@
             timeout-ms = <55>;
             key-positions = <27 28>;
             bindings = <&mkp RCLK>;
-            layers = <L_BASE>;
+            layers = <L_BASE L_BASE_PRECISION>;
         };
 
         // X + V = Middle click (ring + index fingers)
@@ -144,7 +146,7 @@
             timeout-ms = <55>;
             key-positions = <26 28>;
             bindings = <&mkp MCLK>;
-            layers = <L_BASE>;
+            layers = <L_BASE L_BASE_PRECISION>;
         };
 
         // X + C + V = double left click.
@@ -154,7 +156,7 @@
             timeout-ms = <55>;
             key-positions = <26 27 28>;
             bindings = <&dblclk>;
-            layers = <L_BASE>;
+            layers = <L_BASE L_BASE_PRECISION>;
         };
 
         // D + F = momentary NAV.
@@ -187,6 +189,16 @@
             key-positions = <19 20>;
             bindings = <&tog L_MOUSE>;
             layers = <L_BASE L_MOUSE>;
+        };
+
+        // Esc+Space, then release Esc and hold Space for BASE precision.
+        // Separate layer keeps MOUSE LED and BASE mouse combos independent.
+        combo_BASE_PRECISION {
+            timeout-ms = <40>;
+            key-positions = <36 38>;
+            bindings = <&mo L_BASE_PRECISION>;
+            layers = <L_BASE>;
+            slow-release;
         };
     };
 };
@@ -233,7 +245,7 @@
          *  ----   ---- ---- ---- ---- ---- | PgUp  Home   Up    End   PgDn  Del
          *  ----   ---- ---- ---- ---- ---- | Ctrl← Left  Down  Right Ctrl→  ----
          *  ----   ---- ---- ---- ---- ---- | Undo  Cut   Copy  Paste Redo   ----
-         *  ----   ----      ---- ----      | DeskL DeskR     Task  ----
+         *  ----   ----      Shift ----     | DeskL DeskR     Task  ----
          */
         nav_layer {
             display-name = "NAV";
@@ -241,7 +253,7 @@
                 &trans      &trans       &trans       &trans       &trans       &trans        &kp PG_UP    &kp HOME      &kp UP        &kp END       &kp PG_DN     &kp DEL
                 &trans      &trans       &trans       &trans       &trans       &trans        &kp LC(LEFT) &kp LEFT      &kp DOWN      &kp RIGHT     &kp LC(RIGHT) &trans
                 &trans      &trans       &trans       &trans       &trans       &trans        &kp LC(Z)    &kp LC(X)     &kp LC(C)     &kp LC(V)     &kp LC(Y)     &trans
-                &trans  &trans  &trans  &trans    &kp LG(LC(LEFT))  &kp LG(LC(RIGHT))  &kp LG(TAB)  &trans
+                &trans  &trans  &kp LSHFT  &trans    &kp LG(LC(LEFT))  &kp LG(LC(RIGHT))  &kp LG(TAB)  &trans
             >;
             // CW = next desktop; CCW = previous desktop (verify physical direction).
             sensor-bindings = <&inc_dec_kp LG(LC(RIGHT)) LG(LC(LEFT)) &ec_ms_r SCRL_DOWN SCRL_UP>;
@@ -332,6 +344,18 @@
         // Transparent helper above MOUSE. Hold Space; only right trackball movement is scaled.
         precision_layer {
             display-name = "PRECISION";
+            bindings = <
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans
+            >;
+            sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
+        };
+
+        // Transparent BASE helper: no MOUSE lock, retain BASE click combos.
+        base_precision_layer {
+            display-name = "BASE PREC";
             bindings = <
                 &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
                 &trans          &trans          &trans          &trans          &trans          &trans             &trans          &trans          &trans          &trans          &trans          &trans
