@@ -1,5 +1,5 @@
-// 船長版 So-Sho keymap v1.6-rc.2
-// WIN I+O: browser tabs/history, window switching and snapping.
+// 船長版 So-Sho keymap v1.6-rc.3
+// WIN I+O: mirrored ESDF-centered grid; Ctrl+Alt+Tab persistent window picker.
 // Follow-up: NAV Space = Shift; BASE Esc+Space = precision; MOUSE status LED.
 // Right trackball + left trackpad; preserve v1.5.1 BASE/SYM/SYS habits.
 // NAV D+F, NUM E+R, FN S+D, MOUSE J+K; MOUSE Space = precision.
@@ -380,9 +380,9 @@
         win_layer {
             display-name = "WIN";
             bindings = <
-                &trans              &kp LA(LEFT)        &kp LG(TAB)         &kp LA(RIGHT)       &kp LC(LS(T))       &kp LC(T)              &trans              &trans              &trans              &trans              &trans              &trans
-                &trans              &kp LC(LS(TAB))     &kp LA(TAB)         &kp LC(TAB)         &trans              &trans                 &trans              &trans              &trans              &trans              &trans              &trans
-                &trans              &kp LG(LEFT)        &kp LG(UP)          &kp LG(RIGHT)       &trans              &trans                 &trans              &trans              &trans              &trans              &trans              &trans
+                &trans              &kp LC(LS(T))       &kp LA(LEFT)        &kp LG(TAB)         &kp LA(RIGHT)       &kp LC(T)              &trans              &trans              &trans              &trans              &trans              &trans
+                &trans              &trans              &kp LC(LS(TAB))     &kp LC(LA(TAB))     &kp LC(TAB)         &trans                 &trans              &trans              &trans              &trans              &trans              &trans
+                &trans              &trans              &kp LG(LEFT)        &kp LG(UP)          &kp LG(RIGHT)       &trans                 &trans              &trans              &trans              &trans              &trans              &trans
                 &trans              &trans              &kp LG(D)           &trans                 &trans              &trans              &trans              &trans
             >;
             sensor-bindings = <&ec_ms_l SCRL_LEFT SCRL_RIGHT &ec_ms_r SCRL_DOWN SCRL_UP>;
